@@ -644,7 +644,7 @@ static bool parse_test(Parser *parser) {
 // metatable's __gc frees the owned allocations, so a Lua error unwinding
 // out of a parse (transform/Cmt callbacks, recursion depth, out of memory)
 // cannot leak them.
-static Parser *transform_bad_init(const char *input, lua_State *L) {
+static Parser *transform_bad_init(const char *input, size_t input_len, lua_State *L) {
   Parser *parser = (Parser *)lua_newuserdata(L, sizeof(Parser));
 
   // Null the owned pointers before attaching the metatable so __gc is
@@ -654,7 +654,7 @@ static Parser *transform_bad_init(const char *input, lua_State *L) {
   lua_setmetatable(L, -2);
 
   parser->input = input;
-  parser->input_len = strlen(input);
+  parser->input_len = input_len;
   parser->pos = 0;
   parser->depth = 0;
   parser->success = true;
@@ -698,14 +698,15 @@ static int l_transform_bad_parse(lua_State *L) {
   if (!lua_isstring(L, 1)) {
     return luaL_error(L, "Expected string argument for parsing");
   }
-  const char *input = lua_tostring(L, 1);
+  size_t input_len;
+  const char *input = lua_tolstring(L, 1, &input_len);
   if (!input) {
     // Should not happen if lua_isstring passed, but good practice
     return luaL_error(L, "Failed to get string argument");
   }
 
   // Initialize the parser (a userdata anchored on the stack; see _init)
-  Parser *parser = transform_bad_init(input, L);
+  Parser *parser = transform_bad_init(input, input_len, L);
 
   int initial_stack_size = lua_gettop(parser->L);
 

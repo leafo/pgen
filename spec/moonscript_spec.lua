@@ -33,6 +33,14 @@ describe("moonscript parser", function()
     it("parses single-quoted strings", function()
       assert.same({"block", {"string", "world"}}, parser.parse("'world'"))
     end)
+
+    it("preserves embedded NUL bytes in strings", function()
+      assert.same({"block", {"string", "a\0b"}}, parser.parse("'a\0b'"))
+    end)
+
+    it("does not treat a NUL byte as end of input", function()
+      assert.is_nil(parser.parse("x = 1\0invalid"))
+    end)
   end)
 
   describe("single-line statements", function()
